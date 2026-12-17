@@ -155,7 +155,7 @@ CRITICAL REMINDER: Look closely at the student's file and text. If both are comp
                 }
             });
         }
-        if (studentFiles && Array.isArray(studentFiles)) {
+        if (Array.isArray(studentFiles) && studentFiles.length > 0) {
             for (const sf of studentFiles) {
                 if (sf && sf.data && isValidBase64Data(sf.data)) {
                     contentsData.push({

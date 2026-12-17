@@ -559,6 +559,29 @@ export default function GradingWorkspace() {
         e.target.value = "";
     };
 
+    // Vercel refuses request bodies over ~4.5 MB (error 413). Big PDFs (Kami files) can pass that,
+    // so: send each student file once, and drop the directions file / key file before failing.
+    const fitGradeBody = (payload) => {
+        const LIMIT = 4200000;
+        const p = { ...payload };
+        if (Array.isArray(p.studentFiles) && p.studentFiles.length > 0) p.studentFile = null;
+        let body = JSON.stringify(p);
+        if (body.length > LIMIT && p.instructionsFile) {
+            p.instructionsFile = null;
+            p.assignmentInstructions = `${p.assignmentInstructions || ""}\n(The attached directions file was too large to send with this student's work, so it was left out.)`.trim();
+            body = JSON.stringify(p);
+        }
+        if (body.length > LIMIT && p.rubricFile) {
+            p.rubricFile = null;
+            p.rubric = `${p.rubric || ""}\n(The answer key file was too large to send with this student's work, so it was left out.)`.trim();
+            body = JSON.stringify(p);
+        }
+        if (body.length > LIMIT) {
+            throw new Error("This student's file is too large to grade (about 3 MB or more). Open it and grade by hand, or ask the student to turn in a smaller file.");
+        }
+        return body;
+    };
+
     const directionsPayload = () => ({
         assignmentInstructions: assignmentDirections,
         instructionsFile: directionsFile ? { data: directionsFile.data, mimeType: directionsFile.mimeType } : null,
@@ -913,7 +936,7 @@ export default function GradingWorkspace() {
             const res = await fetch('/api/grade', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body: fitGradeBody({
                     rubric: runtimeRubric,
                     strictness: strictness,
                     submissionText: submissionTextOnly,
@@ -1333,7 +1356,7 @@ export default function GradingWorkspace() {
             const res = await fetch('/api/grade', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body: fitGradeBody({
                     rubric: runtimeRubric,
                     strictness: strictness,
                     submissionText: submissionTextOnly, // Use the real text now or the placeholder if binary
@@ -2000,7 +2023,7 @@ export default function GradingWorkspace() {
                         const res = await fetch('/api/grade', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
+                            body: fitGradeBody({
                                 rubric: baselineRubric,
                                 strictness: strictness,
                                 submissionText: submissionTextForAI,
@@ -2043,7 +2066,7 @@ export default function GradingWorkspace() {
                         gradeData = await gradeRes.json();
                     } catch (e) {
                         // If json parsing fails, it's likely a 504 Gateway Timeout from Vercel
-                        throw new Error(`Server returned a timeout or invalid response (Code: ${gradeRes.status}). The AI might have hit a rate limit too many times.`);
+                        throw new Error(gradeRes.status === 413 ? "This student's files were too large to send to the grader (Code: 413)." : `Server returned a timeout or invalid response (Code: ${gradeRes.status}). The AI might have hit a rate limit too many times.`);
                     }
 
                     if (gradeRes.ok) {
