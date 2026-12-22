@@ -17,6 +17,7 @@ export async function flattenPdfAnnotations(buffer) {
         const out = Buffer.from(doc.saveToBuffer("garbage=compact,compress").asUint8Array());
         doc.destroy?.();
         console.log(`[pdf] merged ${annots} annotations into the page (${buffer.length} -> ${out.length} bytes)`);
+        out.mergedAnnots = annots;
         return out;
     } catch (err) {
         console.warn("Could not flatten PDF annotations; using the original file.", err?.message || err);

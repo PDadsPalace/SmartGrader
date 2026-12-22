@@ -142,6 +142,9 @@ export async function GET(request, { params }) {
                         mimeType: exportData.mimeType,
                         title: att.driveFile.title || "Attached File"
                     });
+                    if (exportData.annotCount > 0) {
+                        combinedText += `\n\n[Note for the grader: the student's PDF "${att.driveFile.title || "file"}" had ${exportData.annotCount} answers/markings added in Kami. They are now printed on the pages (often in red or colored type, on or next to the blanks). That writing IS the student's work.]`;
+                    }
                 } else {
                     combinedText += `\n\n--- Attachment: ${att.driveFile.title || "File"} ---\n${exportData.data}`;
                     // Spreadsheets also come with a picture (formatting/charts) when it fits

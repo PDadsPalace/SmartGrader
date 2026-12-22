@@ -100,7 +100,8 @@ export async function exportGoogleDocToText(accessToken, fileId) {
                         resolve({
                             data: isBinary ? buffer.toString('base64') : buffer.toString('utf-8'),
                             mimeType: finalMimeType,
-                            isBinary: isBinary
+                            isBinary: isBinary,
+                            annotCount: buffer.mergedAnnots || 0
                         });
                     }
                 })

@@ -142,37 +142,30 @@ CRITICAL REMINDER: Look closely at the student's file and text. If both are comp
         };
 
         let contentsData = [userPrompt];
-        if (instructionsFile && instructionsFile.data && isValidBase64Data(instructionsFile.data)) {
-            contentsData.push("The next file is the ASSIGNMENT DIRECTIONS given to students (NOT student work):");
-            contentsData.push({ inlineData: { data: instructionsFile.data.trim(), mimeType: sanitizeMimeType(instructionsFile.mimeType) } });
-            contentsData.push("The remaining file(s), if any, are the answer key and then the student's submission.");
-        }
-        if (rubricFile && rubricFile.data && isValidBase64Data(rubricFile.data)) {
-            contentsData.push({
-                inlineData: {
-                    data: rubricFile.data.trim(),
-                    mimeType: sanitizeMimeType(rubricFile.mimeType)
-                }
-            });
-        }
+        // Student work goes first and every file is labeled, so the AI never mixes up the student's
+        // worksheet with the (often identical-looking) blank directions/answer-key copies.
+        const studentParts = [];
         if (Array.isArray(studentFiles) && studentFiles.length > 0) {
             for (const sf of studentFiles) {
-                if (sf && sf.data && isValidBase64Data(sf.data)) {
-                    contentsData.push({
-                        inlineData: {
-                            data: sf.data.trim(),
-                            mimeType: sanitizeMimeType(sf.mimeType)
-                        }
-                    });
-                }
+                if (sf && sf.data && isValidBase64Data(sf.data)) studentParts.push(sf);
             }
         } else if (studentFile && studentFile.data && isValidBase64Data(studentFile.data)) {
-            contentsData.push({
-                inlineData: {
-                    data: studentFile.data.trim(),
-                    mimeType: sanitizeMimeType(studentFile.mimeType)
-                }
-            });
+            studentParts.push(studentFile);
+        }
+        studentParts.forEach((sf, i) => {
+            contentsData.push(`=== FILE: THE STUDENT'S SUBMITTED WORK${studentParts.length > 1 ? ` (part ${i + 1} of ${studentParts.length})` : ""} — GRADE THIS FILE. Any typed or handwritten text on it (including colored text from Kami) is the student's answer. ===`);
+            contentsData.push({ inlineData: { data: sf.data.trim(), mimeType: sanitizeMimeType(sf.mimeType) } });
+        });
+        if (rubricFile && rubricFile.data && isValidBase64Data(rubricFile.data)) {
+            contentsData.push("=== FILE: THE TEACHER'S ANSWER KEY / RUBRIC (NOT student work) ===");
+            contentsData.push({ inlineData: { data: rubricFile.data.trim(), mimeType: sanitizeMimeType(rubricFile.mimeType) } });
+        }
+        if (instructionsFile && instructionsFile.data && isValidBase64Data(instructionsFile.data)) {
+            contentsData.push("=== FILE: THE BLANK ASSIGNMENT / DIRECTIONS the teacher handed out (NOT student work). Compare: the student's file above is their own copy of this, with their answers added. ===");
+            contentsData.push({ inlineData: { data: instructionsFile.data.trim(), mimeType: sanitizeMimeType(instructionsFile.mimeType) } });
+        }
+        if (studentParts.length > 0) {
+            contentsData.push(`Reminder: the student DID submit a file (the first file above). Grade what is written on it.`);
         }
 
         const responseSchema = {
