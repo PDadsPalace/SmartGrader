@@ -1,5 +1,6 @@
 import { google } from "googleapis";
 import { workbookToText } from "./spreadsheetText";
+import { flattenPdfAnnotations } from "./flattenPdf";
 
 // Initialize the Google Drive client using an OAuth2 access token
 export function getDriveClient(accessToken) {
@@ -78,8 +79,12 @@ export async function exportGoogleDocToText(accessToken, fileId) {
             const chunks = [];
             response.data
                 .on('data', chunk => { chunks.push(chunk); })
-                .on('end', () => {
-                    const buffer = Buffer.concat(chunks);
+                .on('end', async () => {
+                    let buffer = Buffer.concat(chunks);
+                    // Student writing from Kami sits in a layer on top of the PDF; merge it into the page
+                    if (finalMimeType === 'application/pdf' && !mimeType.startsWith('application/vnd.google-apps.')) {
+                        buffer = await flattenPdfAnnotations(buffer);
+                    }
                     const isBinary = !finalMimeType.startsWith('text/') && finalMimeType !== 'application/rtf';
 
                     const supportedBinaryPrefixes = ['image/', 'audio/', 'video/'];

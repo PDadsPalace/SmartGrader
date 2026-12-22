@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // mupdf (used to merge Kami writing into PDFs) loads a .wasm file, so keep it out of the bundle
+  serverExternalPackages: ['mupdf'],
+  outputFileTracingIncludes: { '/api/**': ['./node_modules/mupdf/dist/*.wasm'] },
   async headers() {
     return [
       {
