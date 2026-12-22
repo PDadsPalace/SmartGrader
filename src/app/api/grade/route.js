@@ -89,6 +89,9 @@ If the submission begins with "!!! ATTENTION AI GRADER: MIXED FORMAT GOOGLE FORM
 4. Sum all your essay raw scores into one total number.
 5. Return ONLY that raw essay total as "suggested_grade". Do NOT add the auto-graded points. Do NOT calculate a percentage. The system applies the final formula automatically.
 
+**COMPLETION GRADING & MULTI-PAGE FILES:**
+Look at EVERY page of the student's file, not just the first. If the teacher grades for completion (or the rubric is mostly about filling things in), the score must reflect HOW MUCH was completed: count the blanks/questions across all pages and give partial credit in proportion to the share the student actually answered. A worksheet with a whole page left blank is NOT complete and must not get full credit.
+
 **YOUR TASK:**
 Evaluate the submission. You must return your evaluation strictly in JSON format.
 
