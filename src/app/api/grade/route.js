@@ -237,6 +237,8 @@ CRITICAL REMINDER: Look closely at the student's file and text. If both are comp
             return NextResponse.json({ error: "AI returned a malformed response." }, { status: 500 });
         }
 
+        // One line per grade so problems can be traced in the Vercel logs (no student names or text)
+        console.log(`[grade] parts sent: ${contentsData.map(c => typeof c === "string" ? "text" : `${c.inlineData?.mimeType}:${Math.round((c.inlineData?.data?.length || 0) * 0.75 / 1024)}KB`).join(", ")} -> grade ${parsedResult.suggested_grade}, confidence ${parsedResult.confidence || "?"}`);
         return NextResponse.json({
             grade: parsedResult.suggested_grade,
             feedback: parsedResult.feedback_text,

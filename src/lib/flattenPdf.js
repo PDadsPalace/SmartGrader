@@ -7,15 +7,16 @@ export async function flattenPdfAnnotations(buffer) {
         const mupdf = await import("mupdf");
         const doc = mupdf.Document.openDocument(buffer, "application/pdf").asPDF();
         if (!doc) return buffer;
-        let hasAnnots = false;
-        for (let i = 0; i < doc.countPages() && !hasAnnots; i++) {
+        let annots = 0;
+        for (let i = 0; i < doc.countPages(); i++) {
             const page = doc.loadPage(i);
-            if (page.getAnnotations().length > 0 || page.getWidgets().length > 0) hasAnnots = true;
+            annots += page.getAnnotations().length + page.getWidgets().length;
         }
-        if (!hasAnnots) { doc.destroy?.(); return buffer; }
+        if (annots === 0) { console.log(`[pdf] no annotation layer (${buffer.length} bytes)`); doc.destroy?.(); return buffer; }
         doc.bake(true, true);
         const out = Buffer.from(doc.saveToBuffer("garbage=compact,compress").asUint8Array());
         doc.destroy?.();
+        console.log(`[pdf] merged ${annots} annotations into the page (${buffer.length} -> ${out.length} bytes)`);
         return out;
     } catch (err) {
         console.warn("Could not flatten PDF annotations; using the original file.", err?.message || err);
